@@ -7,7 +7,7 @@
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 600px;
+            max-width: 700px;
             margin: 0 auto;
             padding: 20px;
             background-color: #f8f9fa;
@@ -21,35 +21,106 @@
         }
         h2 {
             color: #1DA1F2;
+            margin-top: 0;
+            margin-bottom: 20px;
+            font-size: 18px;
         }
         label {
             display: block;
             margin-bottom: 5px;
+            font-weight: 500;
         }
         input[type="text"], select {
             width: 100%;
-            padding: 8px;
+            padding: 10px;
             margin-bottom: 15px;
             border: 1px solid #ddd;
             border-radius: 4px;
+            font-size: 14px;
+            box-sizing: border-box;
         }
         button {
             background-color: #1DA1F2;
             color: white;
             border: none;
-            padding: 10px 15px;
+            padding: 12px 24px;
             border-radius: 4px;
             cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background-color 0.3s;
         }
         button:hover {
             background-color: #0c85d0;
+        }
+        .switch-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 8px 0;
+        }
+        .switch-container label {
+            margin: 0;
+            margin-left: 12px;
+            font-weight: normal;
+            cursor: pointer;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #1DA1F2;
+        }
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+        .section-description {
+            color: #666;
+            font-size: 13px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        .divider {
+            height: 1px;
+            background-color: #eee;
+            margin: 15px 0;
         }
     </style>
 </head>
 <body>
     <div class="card">
-        <h2 data-i18n="apiSettings"></h2>
-        <label for="language" data-i18n="interfaceLanguage"></label>
+        <h2 data-i18n="apiSettings">API Settings</h2>
+        <label for="language" data-i18n="interfaceLanguage">Interface Language</label>
         <select id="language">
             <option value="zh-CN">简体中文</option>
             <option value="zh-TW">繁體中文</option>
@@ -63,20 +134,145 @@
             <option value="es">Español</option>
             <option value="pt">Português</option>
         </select>
-        <label for="apiUrl" data-i18n="parseApiUrl"></label>
+        <label for="apiUrl" data-i18n="parseApiUrl">Parse API URL</label>
         <input type="text" id="apiUrl" placeholder="https://twitdloader.toolooz.com/zh-CN?tweet=">
     </div>
+
     <div class="card">
-        <h2 data-i18n="themeSettings"></h2>
-        <label for="themeColor" data-i18n="themeColor"></label>
+        <h2 data-i18n="themeSettings">Theme Settings</h2>
+        <label for="themeColor" data-i18n="themeColor">Theme Color</label>
         <select id="themeColor">
-            <option value="#1DA1F2" data-i18n="twitterBlue"></option>
-            <option value="#FF6B6B" data-i18n="vitalityRed"></option>
-            <option value="#4ECDC4" data-i18n="freshGreen"></option>
-            <option value="#F7B731" data-i18n="sunshineYellow"></option>
+            <option value="#1DA1F2" data-i18n="twitterBlue">Twitter Blue</option>
+            <option value="#FF6B6B" data-i18n="vitalityRed">Vitality Red</option>
+            <option value="#4ECDC4" data-i18n="freshGreen">Fresh Green</option>
+            <option value="#F7B731" data-i18n="sunshineYellow">Sunshine Yellow</option>
         </select>
     </div>
-    <button id="saveButton" data-i18n="saveSettings"></button>
+
+    <div class="card">
+        <h2 data-i18n="articleSettings">Article Settings</h2>
+        <p class="section-description">
+            Configure article extraction and export settings.
+        </p>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="showArticleButton" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="showArticleButton" data-i18n="showArticleButton">Show Article Extract Button</label>
+        </div>
+
+        <div class="divider"></div>
+
+        <h3 style="font-size: 15px; color: #333; margin-bottom: 12px;">Content Extraction</h3>
+        
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="removeAds" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="removeAds" data-i18n="removeAds">Remove Ads</label>
+        </div>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="removeNavigation" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="removeNavigation" data-i18n="removeNavigation">Remove Navigation</label>
+        </div>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="removeFooter" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="removeFooter" data-i18n="removeFooter">Remove Footer</label>
+        </div>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="removeSidebar" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="removeSidebar" data-i18n="removeSidebar">Remove Sidebar</label>
+        </div>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="removeComments" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="removeComments" data-i18n="removeComments">Remove Comments</label>
+        </div>
+
+        <div class="divider"></div>
+
+        <h3 style="font-size: 15px; color: #333; margin-bottom: 12px;">Content Optimization</h3>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="optimizeParagraphs" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="optimizeParagraphs" data-i18n="optimizeParagraphs">Optimize Paragraphs</label>
+        </div>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="deduplicateContent" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="deduplicateContent" data-i18n="deduplicateContent">Deduplicate Content</label>
+        </div>
+
+        <div class="divider"></div>
+
+        <h3 style="font-size: 15px; color: #333; margin-bottom: 12px;">Export Settings</h3>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="includeTitle" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="includeTitle" data-i18n="includeTitle">Include Title</label>
+        </div>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="includeAuthor" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="includeAuthor" data-i18n="includeAuthor">Include Author</label>
+        </div>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="includeDate" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="includeDate" data-i18n="includeDate">Include Publish Date</label>
+        </div>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="includeSource" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="includeSource" data-i18n="includeSource">Include Source</label>
+        </div>
+
+        <div class="switch-container">
+            <label class="switch">
+                <input type="checkbox" id="includeWordCount" checked>
+                <span class="slider"></span>
+            </label>
+            <label for="includeWordCount" data-i18n="includeWordCount">Include Word Count</label>
+        </div>
+    </div>
+
+    <button id="saveButton" data-i18n="saveSettings">Save Settings</button>
     <script src="js/languages.js"></script>
     <script src="js/i18n.js"></script>
     <script src="options.js"></script>

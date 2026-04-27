@@ -4,7 +4,7 @@
     "description": "Extension name"
   },
   "extDesc": {
-    "message": "Download high-quality Twitter videos with multiple resolution options",
+    "message": "Download high-quality Twitter videos with multiple resolution options. Also supports smart article extraction from web pages, export to TXT/PDF formats.",
     "description": "Extension description"
   },
   "settings": {

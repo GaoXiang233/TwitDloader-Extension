@@ -4,7 +4,7 @@
     "description": "扩展名称"
   },
   "extDesc": {
-    "message": "一键下载高清推特视频，支持多种分辨率",
+    "message": "一键下载高清推特视频，支持多种分辨率。同时支持网页文章智能提取，导出为TXT/PDF格式。",
     "description": "扩展描述"
   },
   "settings": {
