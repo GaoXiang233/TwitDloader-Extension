@@ -3,12 +3,13 @@ document.addEventListener('DOMContentLoaded', function() {
     initializeI18n();
     
     const apiUrlInput = document.getElementById('apiUrl');
+    const bilibiliApiUrlInput = document.getElementById('bilibiliApiUrl');
     const languageSelect = document.getElementById('language');
     const themeColorSelect = document.getElementById('themeColor');
     const saveButton = document.getElementById('saveButton');
 
     // 加载保存的设置
-    chrome.storage.sync.get(['apiUrl', 'themeColor', 'language'], function(data) {
+    chrome.storage.sync.get(['apiUrl', 'bilibiliApiUrl', 'themeColor', 'language'], function(data) {
         // 设置默认语言
         const defaultLang = getPreferredLanguage();
         languageSelect.value = data.language || defaultLang;
@@ -16,6 +17,10 @@ document.addEventListener('DOMContentLoaded', function() {
         // 如果没有保存的 API URL，则根据语言生成默认 URL
         const defaultApiUrl = `https://twitdloader.toolooz.com/${languageSelect.value}?tweet=`;
         apiUrlInput.value = data.apiUrl || defaultApiUrl;
+        
+        // 如果没有保存的 B 站 API URL，则使用默认 URL
+        const defaultBilibiliApiUrl = `https://twitdloader.toolooz.com/bilibili?url=`;
+        bilibiliApiUrlInput.value = data.bilibiliApiUrl || defaultBilibiliApiUrl;
         
         themeColorSelect.value = data.themeColor || '#1DA1F2';
         applyThemeColor(themeColorSelect.value);
@@ -31,11 +36,13 @@ document.addEventListener('DOMContentLoaded', function() {
     // 保存设置
     saveButton.addEventListener('click', function() {
         const apiUrl = apiUrlInput.value;
+        const bilibiliApiUrl = bilibiliApiUrlInput.value;
         const language = languageSelect.value;
         const themeColor = themeColorSelect.value;
 
         chrome.storage.sync.set({
             apiUrl: apiUrl,
+            bilibiliApiUrl: bilibiliApiUrl,
             language: language,
             themeColor: themeColor
         }, async function() {

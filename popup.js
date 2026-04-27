@@ -3,8 +3,38 @@ document.addEventListener('DOMContentLoaded', async function() {
     await initializeI18n();
     
     const parseButton = document.getElementById('parseButton');
+    const parseBilibiliButton = document.getElementById('parseBilibiliButton');
     const pageButtonToggle = document.getElementById('pageButtonToggle');
     const settingsButton = document.getElementById('settingsButton');
+    const statusMessage = document.getElementById('statusMessage');
+    
+    // 显示状态提示
+    function showStatus(message, type = 'info') {
+        statusMessage.textContent = message;
+        statusMessage.style.display = 'block';
+        
+        // 根据类型设置样式
+        if (type === 'error') {
+            statusMessage.style.backgroundColor = '#ffebee';
+            statusMessage.style.color = '#c62828';
+        } else if (type === 'success') {
+            statusMessage.style.backgroundColor = '#e8f5e9';
+            statusMessage.style.color = '#2e7d32';
+        } else {
+            statusMessage.style.backgroundColor = '#e3f2fd';
+            statusMessage.style.color = '#1565c0';
+        }
+        
+        // 3秒后自动隐藏
+        setTimeout(() => {
+            statusMessage.style.display = 'none';
+        }, 3000);
+    }
+    
+    // 隐藏状态提示
+    function hideStatus() {
+        statusMessage.style.display = 'none';
+    }
     
     // 加载保存的设置
     chrome.storage.sync.get(['showPageButton', 'themeColor'], function(data) {
@@ -19,10 +49,68 @@ document.addEventListener('DOMContentLoaded', async function() {
         chrome.tabs.query({active: true, currentWindow: true}, async function(tabs) {
             const currentUrl = tabs[0].url;
             if (currentUrl.includes('twitter.com') || currentUrl.includes('x.com')) {
-                chrome.runtime.sendMessage({action: "parseTwitter", url: currentUrl});
+                // 显示加载状态
+                const loadingMessage = await getMessage('parsing');
+                showStatus(loadingMessage, 'info');
+                
+                // 禁用按钮，防止重复点击
+                parseButton.disabled = true;
+                parseButton.style.opacity = '0.6';
+                
+                try {
+                    chrome.runtime.sendMessage({action: "parseTwitter", url: currentUrl});
+                    // 显示成功状态
+                    const successMessage = await getMessage('parseSuccess');
+                    showStatus(successMessage, 'success');
+                } catch (error) {
+                    // 显示错误状态
+                    const errorMessage = await getMessage('parseError');
+                    showStatus(errorMessage, 'error');
+                } finally {
+                    // 恢复按钮状态
+                    setTimeout(() => {
+                        parseButton.disabled = false;
+                        parseButton.style.opacity = '1';
+                    }, 1000);
+                }
             } else {
                 const errorMessage = await getMessage('useOnTwitter');
-                alert(errorMessage);
+                showStatus(errorMessage, 'error');
+            }
+        });
+    });
+
+    parseBilibiliButton.addEventListener('click', async function() {
+        chrome.tabs.query({active: true, currentWindow: true}, async function(tabs) {
+            const currentUrl = tabs[0].url;
+            if (currentUrl.includes('bilibili.com')) {
+                // 显示加载状态
+                const loadingMessage = await getMessage('parsing');
+                showStatus(loadingMessage, 'info');
+                
+                // 禁用按钮，防止重复点击
+                parseBilibiliButton.disabled = true;
+                parseBilibiliButton.style.opacity = '0.6';
+                
+                try {
+                    chrome.runtime.sendMessage({action: "parseBilibili", url: currentUrl});
+                    // 显示成功状态
+                    const successMessage = await getMessage('parseSuccess');
+                    showStatus(successMessage, 'success');
+                } catch (error) {
+                    // 显示错误状态
+                    const errorMessage = await getMessage('parseError');
+                    showStatus(errorMessage, 'error');
+                } finally {
+                    // 恢复按钮状态
+                    setTimeout(() => {
+                        parseBilibiliButton.disabled = false;
+                        parseBilibiliButton.style.opacity = '1';
+                    }, 1000);
+                }
+            } else {
+                const errorMessage = await getMessage('useOnBilibili');
+                showStatus(errorMessage, 'error');
             }
         });
     });
