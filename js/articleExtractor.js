@@ -1,4 +1,5 @@
-const ArticleExtractor = {
+if (typeof ArticleExtractor === 'undefined') {
+var ArticleExtractor = {
     adSelectors: [
         '.ad',
         '.ads',
@@ -493,6 +494,8 @@ const ArticleExtractor = {
         return false;
     }
 };
+
+}
 
 if (typeof module !== 'undefined' && module.exports) {
     module.exports = ArticleExtractor;

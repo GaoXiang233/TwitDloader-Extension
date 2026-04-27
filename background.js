@@ -1,3 +1,25 @@
+function encodeBase64(str) {
+    try {
+        return btoa(encodeURIComponent(str).replace(/%([0-9A-F]{2})/g, function(match, p1) {
+            return String.fromCharCode('0x' + p1);
+        });
+    } catch (e) {
+        console.error('encodeBase64 error:', e);
+        return '';
+    }
+}
+
+function decodeBase64(str) {
+    try {
+        return decodeURIComponent(Array.prototype.map.call(atob(str), function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+    } catch (e) {
+        console.error('decodeBase64 error:', e);
+        return '';
+    }
+}
+
 const translations = {
     'zh-CN': {
         pageParseButton: '解析推文',
@@ -349,33 +371,36 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
         const options = request.options || {};
         
         if (format === 'pdf') {
+            const dataStr = JSON.stringify({
+                article: currentExtractedArticle,
+                options: options,
+                format: 'pdf'
+            });
             chrome.tabs.create({
-                url: 'articlePreview.html#' + btoa(JSON.stringify({
-                    article: currentExtractedArticle,
-                    options: options,
-                    format: 'pdf'
-                }))
+                url: 'articlePreview.html#' + encodeBase64(dataStr)
             });
             sendResponse({ success: true, method: 'preview' });
         } else {
+            const dataStr = JSON.stringify({
+                article: currentExtractedArticle,
+                options: options,
+                format: format
+            });
             chrome.tabs.create({
-                url: 'articlePreview.html#' + btoa(JSON.stringify({
-                    article: currentExtractedArticle,
-                    options: options,
-                    format: format
-                }))
+                url: 'articlePreview.html#' + encodeBase64(dataStr)
             });
             sendResponse({ success: true, method: 'preview' });
         }
         return true;
     } else if (request.action === "previewArticle") {
         if (currentExtractedArticle) {
+            const dataStr = JSON.stringify({
+                article: currentExtractedArticle,
+                options: request.options || {},
+                format: 'preview'
+            });
             chrome.tabs.create({
-                url: 'articlePreview.html#' + btoa(JSON.stringify({
-                    article: currentExtractedArticle,
-                    options: request.options || {},
-                    format: 'preview'
-                }))
+                url: 'articlePreview.html#' + encodeBase64(dataStr)
             });
             sendResponse({ success: true });
         } else {

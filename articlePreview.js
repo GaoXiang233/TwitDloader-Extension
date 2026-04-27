@@ -1,10 +1,39 @@
+function decodeBase64(str) {
+    try {
+        return decodeURIComponent(Array.prototype.map.call(atob(str), function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+    } catch (e) {
+        console.error('decodeBase64 error:', e);
+        try {
+            return atob(str);
+        } catch (e2) {
+            console.error('Fallback atob also failed:', e2);
+            return '';
+        }
+    }
+}
+
 let currentArticle = null;
 let currentOptions = {};
 let currentFormat = 'preview';
 
-document.addEventListener('DOMContentLoaded', async function() {
-    await initializeI18n();
-    
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        var initPromise = initializeI18n();
+        initPromise.then(function() {
+            initPage();
+        }).catch(function(error) {
+            console.error('i18n initialization error:', error);
+            initPage();
+        });
+    } catch (e) {
+        console.error('Error during init:', e);
+        initPage();
+    }
+});
+
+function initPage() {
     const loading = document.getElementById('loading');
     const error = document.getElementById('error');
     const articleContainer = document.getElementById('articleContainer');
@@ -40,7 +69,10 @@ document.addEventListener('DOMContentLoaded', async function() {
                 return null;
             }
             
-            const decoded = atob(hash);
+            const decoded = decodeBase64(hash);
+            if (!decoded) {
+                return null;
+            }
             return JSON.parse(decoded);
         } catch (e) {
             console.error('Failed to parse URL data:', e);
@@ -99,7 +131,7 @@ document.addEventListener('DOMContentLoaded', async function() {
         
         const paragraphs = content.split('\n\n');
         
-        paragraphs.forEach(para => {
+        paragraphs.forEach(function(para) {
             if (para.trim()) {
                 const p = document.createElement('p');
                 p.textContent = para.trim();
@@ -131,60 +163,77 @@ document.addEventListener('DOMContentLoaded', async function() {
     if (urlData) {
         displayArticle(urlData);
     } else {
-        chrome.runtime.sendMessage({action: "getCurrentArticle"}, function(response) {
-            if (response && response.article) {
-                displayArticle({
-                    article: response.article,
-                    options: {},
-                    format: 'preview'
+        try {
+            chrome.runtime.sendMessage({action: "getCurrentArticle"}, function(response) {
+                if (response && response.article) {
+                    displayArticle({
+                        article: response.article,
+                        options: {},
+                        format: 'preview'
+                    });
+                } else {
+                    showError('No article data available. Please extract an article first.');
+                }
+            });
+        } catch (e) {
+            console.error('Error getting current article:', e);
+            showError('No article data available. Please extract an article first.');
+        }
+    }
+    
+    if (exportTxtBtn) {
+        exportTxtBtn.addEventListener('click', function() {
+            if (!currentArticle) {
+                alert('No article to export');
+                return;
+            }
+            
+            try {
+                ExportUtils.quickSave(currentArticle, 'txt', currentOptions).then(function() {
+                    alert('Export successful');
+                }).catch(function(e) {
+                    console.error('Export failed:', e);
+                    alert('Export failed: ' + e.message);
                 });
-            } else {
-                showError('No article data available. Please extract an article first.');
+            } catch (e) {
+                console.error('Export failed:', e);
+                alert('Export failed: ' + e.message);
             }
         });
     }
     
-    exportTxtBtn.addEventListener('click', async function() {
-        if (!currentArticle) {
-            alert('No article to export');
-            return;
-        }
-        
-        try {
-            await ExportUtils.quickSave(currentArticle, 'txt', currentOptions);
-            const successMsg = await getMessage('exportSuccess');
-            alert(successMsg);
-        } catch (e) {
-            console.error('Export failed:', e);
-            const errorMsg = await getMessage('exportFailed');
-            alert(errorMsg + ': ' + e.message);
-        }
-    });
+    if (exportPdfBtn) {
+        exportPdfBtn.addEventListener('click', function() {
+            if (!currentArticle) {
+                alert('No article to export');
+                return;
+            }
+            
+            alert('To export as PDF, please click the "Print" button and select "Save as PDF" in the print dialog.');
+            window.print();
+        });
+    }
     
-    exportPdfBtn.addEventListener('click', async function() {
-        if (!currentArticle) {
-            alert('No article to export');
-            return;
-        }
-        
-        alert('To export as PDF, please click the "Print" button and select "Save as PDF" in the print dialog.');
-        window.print();
-    });
+    if (printBtn) {
+        printBtn.addEventListener('click', function() {
+            window.print();
+        });
+    }
     
-    printBtn.addEventListener('click', function() {
-        window.print();
-    });
-    
-    chrome.storage.sync.get('themeColor', function(data) {
-        const themeColor = data.themeColor || '#1DA1F2';
-        applyThemeColor(themeColor);
-    });
+    try {
+        chrome.storage.sync.get('themeColor', function(data) {
+            const themeColor = data.themeColor || '#1DA1F2';
+            applyThemeColor(themeColor);
+        });
+    } catch (e) {
+        console.error('Error getting theme color:', e);
+    }
     
     function applyThemeColor(color) {
         document.documentElement.style.setProperty('--theme-color', color);
         
         const primaryBtns = document.querySelectorAll('.btn-primary');
-        primaryBtns.forEach(btn => {
+        primaryBtns.forEach(function(btn) {
             btn.style.backgroundColor = color;
         });
         
@@ -194,8 +243,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         }
         
         const icons = document.querySelectorAll('.article-details i');
-        icons.forEach(icon => {
+        icons.forEach(function(icon) {
             icon.style.color = color;
         });
     }
-});
+}
