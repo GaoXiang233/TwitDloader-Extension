@@ -1,4 +1,4 @@
-const i18n = {
+var i18n = {
     'zh-CN': {
         parseButton: '解析推文',
         showPageButton: '在页面显示解析按钮',
@@ -472,68 +472,120 @@ const i18n = {
         removeComments: 'Remover Comentários',
         showArticleButton: 'Mostrar Botão de Extração de Artigo'
     }
+};
 
-
-async function getCurrentLanguage() {
+function getCurrentLanguage(callback) {
     try {
-        const data = await chrome.storage.sync.get('language');
-        if (data.language) {
-            return data.language;
-        }
-
-        // 获取浏览器语言
-        const browserLang = navigator.language || navigator.userLanguage;
-        
-        // 首先尝试完整的语言代码匹配（例如 zh-CN）
-        if (i18n[browserLang]) {
-            // 保存检测到的语言，这样下次就会直接使用
-            await chrome.storage.sync.set({ language: browserLang });
-            return browserLang;
-        }
-        
-        // 然后尝试基础语言代码匹配（例如 zh）
-        const langCode = browserLang.split('-')[0];
-        if (i18n[langCode]) {
-            await chrome.storage.sync.set({ language: langCode });
-            return langCode;
-        }
-        
-        // 对于中文特殊处理
-        if (langCode === 'zh') {
-            // 如果是中文，默认使用简体中文
-            await chrome.storage.sync.set({ language: 'zh-CN' });
-            return 'zh-CN';
-        }
-        
-        // 如果都不匹配，默认使用英文
-        await chrome.storage.sync.set({ language: 'en' });
-        return 'en';
-    } catch (error) {
-        console.error('Error getting language:', error);
-        return 'en';
-    }
-}
-
-function getMessage(key) {
-    return getCurrentLanguage().then(lang => {
-        return i18n[lang]?.[key] || i18n['en'][key];
-    });
-}
-
-// 修改初始化函数，使其返回 Promise
-async function initializeI18n() {
-    try {
-        const elements = document.querySelectorAll('[data-i18n]');
-        for (const element of elements) {
-            const key = element.getAttribute('data-i18n');
-            const text = await getMessage(key);
-            if (element.tagName === 'INPUT' && element.type === 'placeholder') {
-                element.placeholder = text;
-            } else {
-                element.textContent = text;
+        chrome.storage.sync.get('language', function(data) {
+            if (chrome.runtime.lastError) {
+                console.error('[i18n] Error getting language from storage:', chrome.runtime.lastError);
+                detectBrowserLanguage(callback);
+                return;
             }
-        }
-    } catch (error) {
-        console.error('Error initializing i18n:', error);
+            
+            if (data.language) {
+                console.log('[i18n] Using saved language:', data.language);
+                if (callback) callback(data.language);
+                return;
+            }
+            
+            detectBrowserLanguage(callback);
+        });
+    } catch (e) {
+        console.error('[i18n] Exception in getCurrentLanguage:', e);
+        if (callback) callback('en');
     }
-} 
+}
+
+function detectBrowserLanguage(callback) {
+    try {
+        var browserLang = navigator.language || navigator.userLanguage;
+        console.log('[i18n] Detected browser language:', browserLang);
+        
+        if (i18n[browserLang]) {
+            chrome.storage.sync.set({ language: browserLang }, function() {
+                console.log('[i18n] Saved language:', browserLang);
+            });
+            if (callback) callback(browserLang);
+            return;
+        }
+        
+        var langCode = browserLang.split('-')[0];
+        if (i18n[langCode]) {
+            chrome.storage.sync.set({ language: langCode }, function() {
+                console.log('[i18n] Saved language:', langCode);
+            });
+            if (callback) callback(langCode);
+            return;
+        }
+        
+        if (langCode === 'zh') {
+            chrome.storage.sync.set({ language: 'zh-CN' }, function() {
+                console.log('[i18n] Saved language: zh-CN');
+            });
+            if (callback) callback('zh-CN');
+            return;
+        }
+        
+        console.log('[i18n] Defaulting to English');
+        if (callback) callback('en');
+    } catch (e) {
+        console.error('[i18n] Exception in detectBrowserLanguage:', e);
+        if (callback) callback('en');
+    }
+}
+
+function getMessage(key, callback) {
+    try {
+        getCurrentLanguage(function(lang) {
+            var translation = i18n[lang] && i18n[lang][key] ? i18n[lang][key] : 
+                             i18n['en'] && i18n['en'][key] ? i18n['en'][key] : key;
+            console.log('[i18n] getMessage("' + key + '") -> "' + translation + '" (lang: ' + lang + ')');
+            if (callback) callback(translation);
+        });
+    } catch (e) {
+        console.error('[i18n] Exception in getMessage:', e);
+        if (callback) callback(key);
+    }
+}
+
+function initializeI18n(callback) {
+    console.log('[i18n] Initializing i18n...');
+    
+    try {
+        var elements = document.querySelectorAll('[data-i18n]');
+        console.log('[i18n] Found ' + elements.length + ' elements with data-i18n attribute');
+        
+        if (elements.length === 0) {
+            console.log('[i18n] No elements to translate, initialization complete');
+            if (callback) callback();
+            return;
+        }
+        
+        var processed = 0;
+        var total = elements.length;
+        
+        elements.forEach(function(element) {
+            var key = element.getAttribute('data-i18n');
+            console.log('[i18n] Processing element with key: ' + key);
+            
+            getMessage(key, function(text) {
+                if (element.tagName === 'INPUT' && element.type === 'placeholder') {
+                    element.placeholder = text;
+                } else {
+                    element.textContent = text;
+                }
+                console.log('[i18n] Set element text to: ' + text);
+                
+                processed++;
+                if (processed >= total) {
+                    console.log('[i18n] All ' + total + ' elements translated, initialization complete');
+                    if (callback) callback();
+                }
+            });
+        });
+    } catch (e) {
+        console.error('[i18n] Exception in initializeI18n:', e);
+        if (callback) callback();
+    }
+}

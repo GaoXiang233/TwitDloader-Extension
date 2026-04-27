@@ -1,5 +1,7 @@
 document.addEventListener('DOMContentLoaded', function() {
-    initializeI18n();
+    initializeI18n(function() {
+        console.log('[Options] i18n initialized');
+    });
     
     const apiUrlInput = document.getElementById('apiUrl');
     const languageSelect = document.getElementById('language');
@@ -81,15 +83,17 @@ document.addEventListener('DOMContentLoaded', function() {
             includeWordCount: includeWordCount.checked
         };
 
-        chrome.storage.sync.set(settings, async function() {
-            await initializeI18n();
-            const savedMessage = await getMessage('settingsSaved');
-            alert(savedMessage);
-            applyThemeColor(themeColor);
+        chrome.storage.sync.set(settings, function() {
+            initializeI18n(function() {
+                getMessage('settingsSaved', function(savedMessage) {
+                    alert(savedMessage);
+                    applyThemeColor(themeColor);
 
-            chrome.runtime.sendMessage({
-                action: "updateThemeColor",
-                color: themeColor
+                    chrome.runtime.sendMessage({
+                        action: "updateThemeColor",
+                        color: themeColor
+                    });
+                });
             });
         });
     });
